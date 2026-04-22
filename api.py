@@ -1,21 +1,45 @@
+from fastapi import FastAPI, HTTPException
 import pandas as pd
+import os
 
-def consultar_vacantes(numero_fundo):
-    # Leer el Excel
-    df = pd.read_excel("vacantes_fundos.xlsx")
+app = FastAPI()
 
-    # Filtrar por número de fundo
-    resultado = df[df["Numero Fundo"] == numero_fundo]
+# Ruta correcta del Excel (IMPORTANTE para Render)
+ruta_excel = os.path.join(os.path.dirname(__file__), "vacantes_fundos.xlsx")
+df = pd.read_excel(ruta_excel)
+
+
+@app.get("/")
+def home():
+    return {"mensaje": "API de vacantes funcionando correctamente"}
+
+
+@app.get("/vacantes")
+def consultar_vacantes(fundo: int):
+
+    resultado = df[df["Numero Fundo"] == fundo]
 
     if resultado.empty:
-        return "No se encontraron vacantes para este fundo."
+        raise HTTPException(
+            status_code=404,
+            detail="No hay vacantes disponibles para este fundo."
+        )
 
-    mensaje = f"📋 Vacantes disponibles para el fundo {numero_fundo}:\n\n"
+    nombres_fundos = {
+        1: "Fundo San José",
+        2: "Fundo El Oasis",
+        3: "Fundo Paracas Norte",
+        4: "Fundo Santa Rosa"
+    }
 
-    for i, row in resultado.iterrows():
-        mensaje += f"🔹 Puesto: {row['Nombre del Puesto']}\n"
-        mensaje += f"   - Detalle: {row['Detalle Breve']}\n"
+    nombre_fundo = nombres_fundos.get(fundo, f"Fundo {fundo}")
+
+    mensaje = f"📋 Vacantes en {nombre_fundo}:\n\n"
+
+    for _, row in resultado.iterrows():
+        mensaje += f"🔹 {row['Nombre del Puesto']}\n"
+        mensaje += f"   - {row['Detalle Breve']}\n"
         mensaje += f"   - Edad: {row['Edad']}\n"
         mensaje += f"   - Requisito: {row['Requisito Adicional']}\n\n"
 
-    return mensaje
+    return {"mensaje": mensaje}
